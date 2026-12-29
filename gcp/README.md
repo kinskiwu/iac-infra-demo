@@ -8,11 +8,15 @@
 
 ```
 gcp/
-├── projects/   # what exists: one file per project
-└── trust/      # who may sign in, and what they may do
+├── projects/                  # what exists
+│   └── example_payments.tf    # one file per project
+└── trust/                     # who may sign in
+    └── main.tf                # sign-in, roles and state buckets
 ```
 
-They are separate because they carry different risks. The pipeline applies `projects/` from a pull request. If it could apply `trust/` too, one bad change could give it more access.
+*Standard files, such as `backend.tf` and `versions.tf`, are left out.*
+
+They are separate because they carry different risks. The pipeline applies `projects/` from a pull request. If it could apply `trust/` too, one bad change could give it more access. So I apply `trust/` by hand.
 
 ## One project, one file
 
@@ -41,7 +45,7 @@ resource "google_project_service" "example_payments" {
 ```
 
 - **The first block records the project.** If someone changes its name or billing link by hand, the weekly plan shows it.
-- **The second turns on its APIs.** `for_each` makes each API its own resource, so a new one is one line and `1 to add`.
+- **The second turns on its APIs.** `for_each` makes each API its own resource, so a new one is one line and `1 to add`. Removing a line only stops managing the API. It stays on.
 - **There is no module.** You can read a whole project without opening a second file.
 
 A project moves to its own root when it needs its own access, or when the state gets too big.
@@ -58,17 +62,21 @@ These are the rules for an apply:
 
 | The token must say | Which stops |
 |---|---|
+| The run belongs to my repo | Another repo calling the same public workflow |
 | The workflow is the shared `apply.yml` | Any other workflow |
-| It runs from `main` | A workflow edited in a pull request |
+| The workflow file comes from `main` | A workflow edited in a pull request |
 | My comment started it | Anyone else's comment |
 | It is the first attempt | Re-running an old apply |
-| The environment belongs to this target | Using another target's identity |
+| The job uses this root's own GitHub environment | Using another root's identity |
 
-Google checks these itself, and doesn't rely on the workflow to do it. [Read the rules in code](https://github.com/kinskiwu/iac-shared-workflows/blob/main/modules/gcp-trust/main.tf).
+The OpenTofu code still comes from the pull request. Only the workflow around it is fixed.
+
+Google checks these rules itself, and doesn't rely on the workflow to do it. [Read the rules in code](https://github.com/kinskiwu/iac-shared-workflows/blob/main/modules/gcp-trust/main.tf).
 
 ## Choosing the roles
 
 ```hcl
+# trust/main.tf
 project_roles = {
   "example-payments" = {
     plan  = ["roles/browser", "roles/serviceusage.serviceUsageViewer"]
@@ -77,30 +85,37 @@ project_roles = {
 }
 ```
 
-A plan runs code I haven't approved yet. So the test for each role is what bad code could do with it.
+A plan runs code I haven't approved yet. A pull request can even bring its own provider, and the plan runs it. So the test for each role is what bad code could do with it.
 
-- **Plan** can see the project and which APIs are on. It can't change them.
+- **Plan** can see the project, who has access to it and which APIs are on. It can't change them.
 - **Apply** can also manage APIs and their quotas. It can't delete the project or change who has access.
 - **`roles/viewer` looks like the safe choice, but isn't.** It can also read the values of API keys.
 - **API keys stay out of the code.** Managing one would put its value in state.
 
 ## Adopting an existing project
 
-An `import` block tells OpenTofu that something already exists. It then records the project instead of creating it.
+An `import` block tells OpenTofu that something already exists. OpenTofu then records the project in state instead of creating it.
 
 ```hcl
 import {
   to = google_project.example_payments
   id = "example-payments"
 }
+
+import {
+  for_each = toset(["run.googleapis.com", "sqladmin.googleapis.com"])
+  to       = google_project_service.example_payments[each.key]
+  id       = "example-payments/${each.key}"
+}
 ```
 
-1. Write the file to match the live project, with an import for the project and each API.
-2. Plan. The result should be imports only, with nothing to add, change or destroy.
-3. If the plan wants a change, fix the code and plan again.
-4. Apply, then delete the import blocks. Their work is done.
+1. Give the two identities their roles in `trust/`.
+2. Write the file to match the live project, with an import for the project and each API.
+3. Plan. The result should be imports only, with nothing to add, change or destroy.
+4. If the plan wants a change, fix the code and plan again.
+5. Apply, then delete the import blocks. Git keeps them in case state is ever rebuilt.
 
-**Step 3 happened to me.** This was the first plan for a real project:
+**Step 4 happened to me.** This was the first plan for a real project:
 
 ```diff
   # google_project.example_payments will be updated in-place
@@ -109,9 +124,9 @@ import {
 Plan: 0 to add, 1 to change, 0 to destroy.
 ```
 
-*Shortened from the real comment.*
+*Shortened from the real comment. The import count is left out.*
 
-The `-` line means the plan would remove the project from its organization. I had left `org_id` out of the file. Adding it brought the plan to `0 to change`, and only then did I apply.
+The `-` line means the code described a project with no organization. I had left `org_id` out of the file. The live project was right, so I fixed the code. The next plan said `0 to change`, and only then did I apply.
 
 ## Hard to delete
 
@@ -120,7 +135,7 @@ Each guard covers a different mistake:
 | If | Then |
 |---|---|
 | A change would replace the project | `prevent_destroy` fails the plan |
-| The project's file is deleted | The provider refuses, because `deletion_policy` is `PREVENT` by default |
+| The project's file is deleted | The plan shows a destroy, but the provider refuses it at apply. `deletion_policy` is `PREVENT` by default |
 | A delete still reaches Google | The apply identity has no permission to do it |
 
-`prevent_destroy` sits in the file, so it disappears with the file. The other two don't.
+`prevent_destroy` sits in the file, so it disappears with the file. The other two don't: the policy is also in state, and the roles are in `trust/`.
