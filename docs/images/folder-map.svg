@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 560" width="860" height="560" role="img" aria-labelledby="title desc">
+  <title id="title">The folders in my private iac-infra repo</title>
+  <desc id="desc">The main folders of iac-infra. .github/workflows turns my comments into plans and applies, by calling iac-shared-workflows. github lists the repos and their rules, and changes on /apply. modules/github-repo builds one repo's settings. gcp/trust says who may sign in to Google Cloud, and I apply it by hand. scripts and tests adopt existing repos and check the code offline. docs holds the design, setup and recovery guides.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328 }
+    .name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 16px; font-weight: 600 }
+    .line { font-size: 14px; fill: #424a53 }
+    .tag { font-size: 13px; font-weight: 600; text-anchor: middle }
+    .card { fill: #ffffff; stroke: #d0d7de }
+    .row { fill: #f6f8fa; stroke: #d0d7de }
+    .tree { stroke: #afb8c1; stroke-width: 2; fill: none }
+    .folder { fill: #54aeff }
+    .auto { fill: #ddf4ff; stroke: #0969da; stroke-width: 1.5 }
+    .hand { fill: #fff8c5; stroke: #9a6700; stroke-width: 1.5 }
+    .plain { fill: #ffffff; stroke: #afb8c1; stroke-width: 1.5 }
+  </style>
+  <defs>
+    <path id="folder" class="folder" d="M0 3a3 3 0 0 1 3-3H9l3 3H21a3 3 0 0 1 3 3V17a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3Z"/>
+  </defs>
+  <rect class="card" x="0.5" y="0.5" width="859" height="559" rx="10"/>
+  <path class="tree" d="M52 66V505M52 130H84M52 205H84M52 280H84M52 355H84M52 430H84M52 505H84"/>
+  <use href="#folder" x="40" y="36"/>
+  <text class="name" x="76" y="52">iac-infra</text>
+  <rect class="plain" x="180" y="33" width="76" height="26" rx="13"/>
+  <text class="tag" x="218" y="50.5">private</text>
+
+  <rect class="row" x="84" y="98" width="740" height="64" rx="6"/>
+  <use href="#folder" x="100" y="120"/>
+  <text class="name" x="138" y="126">.github/workflows</text>
+  <text class="line" x="138" y="147">Turns my comments into plans and applies</text>
+  <rect class="plain" x="604" y="116" width="204" height="28" rx="14"/>
+  <text class="tag" x="706" y="134.5">calls iac-shared-workflows</text>
+
+  <rect class="row" x="84" y="173" width="740" height="64" rx="6"/>
+  <use href="#folder" x="100" y="195"/>
+  <text class="name" x="138" y="201">github</text>
+  <text class="line" x="138" y="222">Every repo, its preset and its exceptions</text>
+  <rect class="auto" x="668" y="191" width="140" height="28" rx="14"/>
+  <text class="tag" x="738" y="209.5">changes on /apply</text>
+
+  <rect class="row" x="84" y="248" width="740" height="64" rx="6"/>
+  <use href="#folder" x="100" y="270"/>
+  <text class="name" x="138" y="276">modules/github-repo</text>
+  <text class="line" x="138" y="297">Builds one repo: settings, rulesets, Dependabot and Actions</text>
+  <rect class="plain" x="668" y="266" width="140" height="28" rx="14"/>
+  <text class="tag" x="738" y="284.5">used by github</text>
+
+  <rect class="row" x="84" y="323" width="740" height="64" rx="6"/>
+  <use href="#folder" x="100" y="345"/>
+  <text class="name" x="138" y="351">gcp/trust</text>
+  <text class="line" x="138" y="372">Says who may sign in to Google Cloud</text>
+  <rect class="hand" x="668" y="341" width="140" height="28" rx="14"/>
+  <text class="tag" x="738" y="359.5">I apply by hand</text>
+
+  <rect class="row" x="84" y="398" width="740" height="64" rx="6"/>
+  <use href="#folder" x="100" y="420"/>
+  <text class="name" x="138" y="426">scripts, tests</text>
+  <text class="line" x="138" y="447">Bring existing repos under code, and check it all offline</text>
+
+  <rect class="row" x="84" y="473" width="740" height="64" rx="6"/>
+  <use href="#folder" x="100" y="495"/>
+  <text class="name" x="138" y="501">docs</text>
+  <text class="line" x="138" y="522">Design, setup and recovery guides</text>
+</svg>

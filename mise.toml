@@ -1,0 +1,10 @@
+[tools]
+opentofu = "1.13.13"
+
+[tasks.test]
+description = "Check the format and run the offline tests"
+run = [
+  "tofu fmt -check -recursive",
+  "tofu -chdir=github init -backend=false -input=false -lockfile=readonly",
+  "tofu -chdir=github test",
+]
