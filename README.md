@@ -16,7 +16,20 @@ A weekly `plan` checks every target on `main` for drift.
 | Platform | What the code manages |
 |---|---|
 | [GitHub](github/README.md) | Repos, rulesets, Actions and Dependabot |
-| Google Cloud | Workload identity, state and secret access. I apply this one by hand |
+| Google Cloud | Workload identity and state. I apply this one by hand |
+
+## Layout
+
+```
+iac-infra/
+├── .github/workflows/   # calls the shared pipeline
+├── github/              # each platform has its own folder
+├── gcp/                 # cloud sign-in and state
+├── modules/             # reusable building blocks
+├── scripts/             # adopt what exists, rehearse recovery
+├── tests/               # run without credentials
+└── docs/                # design, setup and recovery
+```
 
 ## Why it works this way
 
