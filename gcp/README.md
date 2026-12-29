@@ -1,6 +1,6 @@
 # Google Cloud
 
-**Each project is one file. The pipeline holds no Google key, and every plan is treated as hostile code.**
+**Each project is one file. The pipeline holds no Google key, and every plan is assumed to run hostile code.**
 
 ```hcl
 # gcp/projects/project_a.tf
@@ -28,8 +28,8 @@ resource "google_project_service" "project_a" {
 
 *The project names and IDs in the code are made up.*
 
-- **Adding an API is one line.** The plan says `1 to add`, and nothing else moves.
-- **Removing one is misleading.** The plan says `1 to destroy`, but the API [stays on](https://github.com/hashicorp/terraform-provider-google/blob/main/website/docs/r/google_project_service.html.markdown). The provider only stops managing it.
+- **Adding an API is one line.** The plan says `1 to add`. Google also [turns on the APIs it depends on](https://docs.cloud.google.com/apis/docs/getting-started), and no plan shows those.
+- **Removing one is misleading.** The plan says `1 to destroy`, but the API [stays on](https://github.com/hashicorp/terraform-provider-google/blob/main/website/docs/r/google_project_service.html.markdown). The provider only stops managing it, unless `disable_on_destroy` is `true`.
 - **There is no module.** Two resources don't need another layer.
 
 ## Files
@@ -46,12 +46,12 @@ gcp/trust/              # who may sign in, and what they may do
 └── versions.tf         # the provider, and where state lives
 ```
 
-- **The pipeline can't apply its own permissions.** It applies `projects/`. I apply `trust/` by hand, because one bad apply there could give the pipeline more access.
-- **Each of the two folders is a root, with its own state.** A project gets its own root when it needs separate access, or when the state gets too big.
+- **The pipeline can't widen its own access.** It applies `projects/`. `trust/` holds its permissions, so I apply that by hand.
+- **Each of the two folders is a root, with its own state.** A project gets its own root when it needs separate access, or when the root nears [100 resources](https://docs.cloud.google.com/docs/terraform/best-practices/root-modules).
 
 ## No key to steal
 
-A service account key works for whoever holds it. This pipeline doesn't have one. GitHub signs a token that describes the run, and Google swaps it for short-lived credentials.
+GitHub signs a token that describes the run, and Google swaps it for short-lived credentials.
 
 The workflow that runs the apply is public, so anyone can call it. They still can't get in, because Google checks the token first:
 
@@ -66,13 +66,13 @@ The workflow that runs the apply is public, so anyone can call it. They still ca
 
 [Read the rules in code](https://github.com/kinskiwu/iac-shared-workflows/blob/main/modules/gcp-trust/main.tf).
 
-These rules cover who starts a run, not what it runs. The OpenTofu code still comes from the pull request, so the roles have to assume the worst.
+These rules pin the workflow and who starts it, not the OpenTofu code. That still comes from the pull request, so the roles have to assume the worst.
 
 ## `roles/viewer` can read your API keys
 
 A plan sounds harmless, but it runs code. A pull request can bring its own provider, and the plan runs it before I approve anything. So the question for each role is what hostile code could take.
 
-`roles/viewer` is the obvious pick for a plan. It also [reads the value of every API key](https://docs.cloud.google.com/iam/docs/roles-permissions/apikeys) in the project. These roles don't:
+`roles/viewer` is the obvious pick for a plan. It also [reads the value of every API key](https://docs.cloud.google.com/iam/docs/roles-permissions/apikeys) in the project. Plan and apply sign in as separate service accounts, and neither gets it:
 
 ```hcl
 # gcp/trust/main.tf
@@ -84,8 +84,8 @@ project_roles = {
 }
 ```
 
-- **Plan** sees the project, who has access to it and which APIs are on. It can't change them.
-- **Apply** can also manage APIs and their quotas. It can't delete the project or change who has access.
+- **The plan identity** sees the project, who has access to it and which APIs are on. It can't change them.
+- **The apply identity** can also manage APIs and their quotas. It can't delete the project or change who has access.
 - **API keys aren't in the code either.** Managing one would put its value in state. The plan can read state.
 
 ## Adopting existing projects
@@ -109,11 +109,13 @@ import {
 1. Give the two identities their roles in `trust/`.
 2. Write the project's file and its imports to match what is live.
 3. Plan. If it shows a change, the file is wrong and the project is right. Fix the file.
-4. Apply, then delete `imports.tf`. Git keeps it in case state is ever rebuilt.
+4. Apply and merge. Delete `imports.tf` in the next pull request. Git keeps it in case state is ever rebuilt.
+
+The [GitHub page](../github/README.md) keeps its import block, because one block covers every repo. These name a single project.
 
 ## Hard to delete
 
-`prevent_destroy` has a blind spot: it lives in the file it protects. Delete the file, and the guard goes with it. Two more guards sit elsewhere:
+`prevent_destroy` has a blind spot: it lives in the project's own file. Delete the file, and the guard goes with it. So there are three guards:
 
 | If | Then |
 |---|---|
@@ -134,4 +136,4 @@ Plan: 0 to add, 1 to change, 0 to destroy.
 
 *Shortened from the real comment. The import count is left out.*
 
-I had left `org_id` out of the file, so the code described a project with no organization. When a pull request should only import, `1 to change` is the number to look for. I fixed the file, got `0 to change`, and only then applied.
+I had left `org_id` out of the file, so the code described a project with no organization. An import-only plan must say `0 to change`. I fixed the file, planned again, and only then applied.
