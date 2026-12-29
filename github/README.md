@@ -12,6 +12,31 @@
 
 *The repo names in the code are made up.*
 
+## Files
+
+```
+github/                 # which repos, and which rules
+├── repos-mine.tf       # my own repos, one entry each
+├── repos-forked.tf     # forks
+├── repos-archived.tf   # archived repos
+├── presets.tf          # standard and strict
+├── main.tf             # one module call for every repo
+├── imports.tf          # adopts repos that already exist
+└── tests/
+modules/github-repo/    # how one repo is built
+├── defaults.tf         # every setting and its default
+├── main.tf             # the repo itself
+├── rulesets.tf         # branch and tag rules
+├── actions.tf          # what may run, and the default token
+├── dependabot.tf       # alerts and security updates
+└── collaborators.tf    # who else has access
+```
+
+*Standard files, such as `backend.tf` and `versions.tf`, are left out.*
+
+- **The root holds the choices, and the module holds the mechanics.** A new repo is one entry, and the module stays the same.
+- **The lists are split by kind.** Forks and archived repos follow different rules from my own.
+
 ## Presets
 
 `standard` is the baseline. `strict` lists only what it changes:
