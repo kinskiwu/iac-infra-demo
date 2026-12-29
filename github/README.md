@@ -41,8 +41,6 @@ variable "settings" {
 }
 ```
 
-The tests use `mock_provider`, so they need no token.
-
 ## Adopting existing repos
 
 ```hcl
@@ -54,6 +52,7 @@ import {
 ```
 
 - **One block covers every existing repo.** A misspelled name fails the plan, instead of creating a new repo.
+- **A script writes the entries.** It reads a repo's live settings and prints the matching code.
 - **The block stays in the code.** It's inactive once a repo is in state, and ready if state is ever rebuilt.
 
 ## Hard to delete
@@ -67,6 +66,30 @@ lifecycle {
 ```
 
 Dropping a repo from the map fails the plan. If a destroy ever runs, the repo is archived.
+
+## Tested before it touches GitHub
+
+The setting is `has_wiki`. This test passes only if the typo fails the plan:
+
+```hcl
+run "rejects_unknown_setting" {
+  command = plan
+
+  module {
+    source = "../modules/github-repo"
+  }
+
+  variables {
+    settings = { has_wikis = true }
+  }
+
+  expect_failures = [var.settings]
+}
+```
+
+- **No token needed.** The tests run against `mock_provider`.
+- **The deletion guard has its own test.** It drops a repo from the map and expects the plan to fail.
+- **Recovery can be rehearsed.** A script restores an older state on a private copy, so live state stays untouched.
 
 ## A real plan
 
