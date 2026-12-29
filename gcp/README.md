@@ -17,8 +17,8 @@ resource "google_project" "example_payments" {
 
 resource "google_project_service" "example_payments" {
   for_each = toset([
-    "places.googleapis.com",
-    "routes.googleapis.com",
+    "run.googleapis.com",
+    "sqladmin.googleapis.com",
   ])
 
   project = google_project.example_payments.project_id
@@ -40,7 +40,7 @@ gcp/
 
 ## Narrow roles, and no key
 
-A run trades its OIDC token for short-lived Google credentials. This target has no key to store.
+This target has no key to store: the sign-in token is enough.
 
 The trust root says what each identity may do in each project:
 
@@ -56,7 +56,7 @@ project_roles = {
 - **Plan only reads.** It sees the project and which APIs are on.
 - **Apply also manages APIs and their quotas.** It can't delete the project or change who has access.
 - **`roles/viewer` is left out on purpose.** It can read the values of API keys.
-- **API keys stay out of the code.** A plan would copy each value into state.
+- **API keys stay out of the code.** Managing one would put its value in state.
 
 ## Adopting an existing project
 
@@ -71,13 +71,13 @@ Each API gets an import too. I delete the blocks once everything is in state.
 
 ## A real plan
 
-The first plan for an existing project should change nothing. This one did:
+The first plan for an existing project should change nothing. This one found a mistake:
 
 ```diff
   # google_project.example_payments will be updated in-place
 -       org_id = "000000000000" -> null
 
-Plan: 5 to import, 0 to add, 1 to change, 0 to destroy.
+Plan: 0 to add, 1 to change, 0 to destroy.
 ```
 
 The code had left out the organization, so the plan was to remove it. The code was wrong, not the project. I applied only when the plan said `0 to change`.
