@@ -1,12 +1,12 @@
 # Google Cloud
 
-**Each project is one file. The pipeline signs in without a stored key, and narrow roles limit what it can do.**
+**Each project is one file. The pipeline holds no Google key, and every plan is treated as hostile code.**
 
 ```hcl
-# gcp/projects/example_payments.tf
-resource "google_project" "example_payments" {
-  project_id      = "example-payments"
-  name            = "example-payments"
+# gcp/projects/project_a.tf
+resource "google_project" "project_a" {
+  project_id      = "project-a"
+  name            = "project-a"
   org_id          = "000000000000"
   billing_account = "000000-000000-000000"
 
@@ -15,29 +15,29 @@ resource "google_project" "example_payments" {
   }
 }
 
-resource "google_project_service" "example_payments" {
+resource "google_project_service" "project_a" {
   for_each = toset([
     "run.googleapis.com",
     "sqladmin.googleapis.com",
   ])
 
-  project = google_project.example_payments.project_id
+  project = google_project.project_a.project_id
   service = each.key
 }
 ```
 
 *The project names and IDs in the code are made up.*
 
-- **The first block records the project.** If someone changes its name or billing link by hand, the weekly plan shows it.
-- **The second turns on its APIs.** `for_each` makes each API its own resource, so a new one is one line and `1 to add`.
-- **Removing a line doesn't turn the API off.** The plan says `1 to destroy`, but the provider only stops managing it.
-- **There is no module.** You can read a whole project without opening a second file.
+- **Adding an API is one line.** The plan says `1 to add`, and nothing else moves.
+- **Removing one is misleading.** The plan says `1 to destroy`, but the API [stays on](https://github.com/hashicorp/terraform-provider-google/blob/main/website/docs/r/google_project_service.html.markdown). The provider only stops managing it.
+- **There is no module.** Two resources don't need another layer.
 
 ## Files
 
 ```
 gcp/projects/           # which projects, and which APIs
-├── example_payments.tf # one file per project
+├── project_a.tf        # project A: its settings and APIs
+├── project_b.tf        # project B: its settings and APIs
 ├── backend.tf          # where state lives
 └── versions.tf         # the provider and its version
 gcp/trust/              # who may sign in, and what they may do
@@ -46,18 +46,14 @@ gcp/trust/              # who may sign in, and what they may do
 └── versions.tf         # the provider, and where state lives
 ```
 
-- **The pipeline applies `projects/`, and I apply `trust/` by hand.** If the pipeline could apply both, one bad change could give it more access.
+- **The pipeline can't apply its own permissions.** It applies `projects/`. I apply `trust/` by hand, because one bad apply there could give the pipeline more access.
 - **Each of the two folders is a root, with its own state.** A project gets its own root when it needs separate access, or when the state gets too big.
 
-## Signing in without a key
+## No key to steal
 
-A stored key works for anyone who copies it. So each run proves who it is instead:
+A service account key works for whoever holds it. This pipeline doesn't have one. GitHub signs a token that describes the run, and Google swaps it for short-lived credentials.
 
-1. GitHub gives the run a signed token that describes it.
-2. Google checks the token against the rules in `trust/`.
-3. If every rule passes, the run gets short-lived credentials for one identity.
-
-These are the rules for an apply:
+The workflow that runs the apply is public, so anyone can call it. They still can't get in, because Google checks the token first:
 
 | The token must say | Which stops |
 |---|---|
@@ -68,71 +64,69 @@ These are the rules for an apply:
 | It is the first attempt | Re-running an old apply |
 | The job uses this root's own GitHub environment | Using another root's identity |
 
-The OpenTofu code still comes from the pull request. The workflow around it doesn't.
+[Read the rules in code](https://github.com/kinskiwu/iac-shared-workflows/blob/main/modules/gcp-trust/main.tf).
 
-Google checks these rules itself, and doesn't rely on the workflow to do it. [Read the rules in code](https://github.com/kinskiwu/iac-shared-workflows/blob/main/modules/gcp-trust/main.tf).
+These rules cover who starts a run, not what it runs. The OpenTofu code still comes from the pull request, so the roles have to assume the worst.
 
-## Choosing the roles
+## `roles/viewer` can read your API keys
+
+A plan sounds harmless, but it runs code. A pull request can bring its own provider, and the plan runs it before I approve anything. So the question for each role is what hostile code could take.
+
+`roles/viewer` is the obvious pick for a plan. It also [reads the value of every API key](https://docs.cloud.google.com/iam/docs/roles-permissions/apikeys) in the project. These roles don't:
 
 ```hcl
 # gcp/trust/main.tf
 project_roles = {
-  "example-payments" = {
+  "project-a" = {
     plan  = ["roles/browser", "roles/serviceusage.serviceUsageViewer"]
     apply = ["roles/browser", "roles/serviceusage.serviceUsageAdmin"]
   }
 }
 ```
 
-A plan runs code I haven't approved yet. A pull request can even bring its own provider, and the plan runs it. So the test for each role is what bad code could do with it.
-
-- **Plan** can see the project, who has access to it and which APIs are on. It can't change them.
+- **Plan** sees the project, who has access to it and which APIs are on. It can't change them.
 - **Apply** can also manage APIs and their quotas. It can't delete the project or change who has access.
-- **`roles/viewer` looks like the safe choice, but isn't.** It can also read the values of API keys.
-- **API keys stay out of the code.** Managing one would put its value in state.
+- **API keys aren't in the code either.** Managing one would put its value in state. The plan can read state.
 
 ## Adopting existing projects
 
-An `import` block tells OpenTofu that something already exists. OpenTofu then records the project in state instead of creating it.
+You want a boring first plan: only imports, with nothing to add, change or destroy.
 
 ```hcl
 # gcp/projects/imports.tf, deleted after the apply
 import {
-  to = google_project.example_payments
-  id = "example-payments"
+  to = google_project.project_a
+  id = "project-a"
 }
 
 import {
   for_each = toset(["run.googleapis.com", "sqladmin.googleapis.com"])
-  to       = google_project_service.example_payments[each.key]
-  id       = "example-payments/${each.key}"
+  to       = google_project_service.project_a[each.key]
+  id       = "project-a/${each.key}"
 }
 ```
 
 1. Give the two identities their roles in `trust/`.
-2. Write the file to match the live project, with an import for the project and each API.
-3. Plan. The result should be imports only, with nothing to add, change or destroy.
-4. If the plan wants a change, fix the code and plan again.
-5. Apply, then delete the import blocks, because they are written by hand for one project. Git keeps them in case state is ever rebuilt.
+2. Write the project's file and its imports to match what is live.
+3. Plan. If it shows a change, the file is wrong and the project is right. Fix the file.
+4. Apply, then delete `imports.tf`. Git keeps it in case state is ever rebuilt.
 
 ## Hard to delete
 
-Each guard covers a different mistake:
+`prevent_destroy` has a blind spot: it lives in the file it protects. Delete the file, and the guard goes with it. Two more guards sit elsewhere:
 
 | If | Then |
 |---|---|
 | A change would replace the project | `prevent_destroy` fails the plan |
-| The project's file is deleted | The plan shows a destroy, but the provider refuses it at apply. `deletion_policy` is `PREVENT` by default |
+| The project's file is deleted | The plan shows a destroy, but the provider refuses it at apply. [`deletion_policy`](https://github.com/hashicorp/terraform-provider-google/blob/main/website/docs/r/google_project.html.markdown) is `PREVENT` by default, and state remembers it |
 | A delete still reaches Google | The apply identity has no permission to do it |
-
-`prevent_destroy` sits in the file, so it disappears with the file. The other two don't: the policy is kept in state, and the roles are in `trust/`.
 
 ## A real plan
 
-This was the first plan for an existing project. It should have shown only imports, but it found a mistake:
+My first plan for an existing project wasn't boring:
 
 ```diff
-  # google_project.example_payments will be updated in-place
+  # google_project.project_a will be updated in-place
 -       org_id = "000000000000" -> null
 
 Plan: 0 to add, 1 to change, 0 to destroy.
@@ -140,4 +134,4 @@ Plan: 0 to add, 1 to change, 0 to destroy.
 
 *Shortened from the real comment. The import count is left out.*
 
-The `-` line means the code described a project with no organization. I had left `org_id` out of the file. The live project was right, so I fixed the code. The next plan said `0 to change`, and only then did I apply.
+I had left `org_id` out of the file, so the code described a project with no organization. When a pull request should only import, `1 to change` is the number to look for. I fixed the file, got `0 to change`, and only then applied.
