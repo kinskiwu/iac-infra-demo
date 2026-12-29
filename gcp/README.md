@@ -45,7 +45,8 @@ resource "google_project_service" "example_payments" {
 ```
 
 - **The first block records the project.** If someone changes its name or billing link by hand, the weekly plan shows it.
-- **The second turns on its APIs.** `for_each` makes each API its own resource, so a new one is one line and `1 to add`. Removing a line only stops managing the API. It stays on.
+- **The second turns on its APIs.** `for_each` makes each API its own resource, so a new one is one line and `1 to add`.
+- **Removing a line doesn't turn the API off.** The plan says `1 to destroy`, but the provider only stops managing it.
 - **There is no module.** You can read a whole project without opening a second file.
 
 A project moves to its own root when it needs its own access, or when the state gets too big.
@@ -64,12 +65,12 @@ These are the rules for an apply:
 |---|---|
 | The run belongs to my repo | Another repo calling the same public workflow |
 | The workflow is the shared `apply.yml` | Any other workflow |
-| The workflow file comes from `main` | A workflow edited in a pull request |
+| The run is on my repo's `main` branch | A workflow edited in a pull request |
 | My comment started it | Anyone else's comment |
 | It is the first attempt | Re-running an old apply |
 | The job uses this root's own GitHub environment | Using another root's identity |
 
-The OpenTofu code still comes from the pull request. Only the workflow around it is fixed.
+The OpenTofu code still comes from the pull request. The workflow around it doesn't.
 
 Google checks these rules itself, and doesn't rely on the workflow to do it. [Read the rules in code](https://github.com/kinskiwu/iac-shared-workflows/blob/main/modules/gcp-trust/main.tf).
 
@@ -113,7 +114,7 @@ import {
 2. Write the file to match the live project, with an import for the project and each API.
 3. Plan. The result should be imports only, with nothing to add, change or destroy.
 4. If the plan wants a change, fix the code and plan again.
-5. Apply, then delete the import blocks. Git keeps them in case state is ever rebuilt.
+5. Apply, then delete the import blocks, because they are written by hand for one project. Git keeps them in case state is ever rebuilt.
 
 **Step 4 happened to me.** This was the first plan for a real project:
 
@@ -138,4 +139,4 @@ Each guard covers a different mistake:
 | The project's file is deleted | The plan shows a destroy, but the provider refuses it at apply. `deletion_policy` is `PREVENT` by default |
 | A delete still reaches Google | The apply identity has no permission to do it |
 
-`prevent_destroy` sits in the file, so it disappears with the file. The other two don't: the policy is also in state, and the roles are in `trust/`.
+`prevent_destroy` sits in the file, so it disappears with the file. The other two don't: the policy is kept in state, and the roles are in `trust/`.
