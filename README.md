@@ -24,9 +24,7 @@ A weekly `plan` checks every target on `main` for drift.
 iac-infra/
 ├── .github/workflows/   # calls the shared pipeline
 ├── github/              # each platform has its own folder
-├── gcp/
-│   ├── projects/        # one file per cloud project
-│   └── trust/           # cloud sign-in, access and state
+├── gcp/                 # cloud projects, sign-in and state
 ├── modules/             # reusable building blocks
 ├── scripts/             # adopt what exists, check older state
 ├── tests/               # run without credentials
