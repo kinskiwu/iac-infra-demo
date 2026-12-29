@@ -26,7 +26,7 @@ resource "google_project_service" "example_payments" {
 }
 ```
 
-*The project names and IDs on this page are made up.*
+*The project names and IDs in the code are made up.*
 
 - **The first block records the project.** If someone changes its name or billing link by hand, the weekly plan shows it.
 - **The second turns on its APIs.** `for_each` makes each API its own resource, so a new one is one line and `1 to add`.
@@ -96,6 +96,7 @@ A plan runs code I haven't approved yet. A pull request can even bring its own p
 An `import` block tells OpenTofu that something already exists. OpenTofu then records the project in state instead of creating it.
 
 ```hcl
+# gcp/projects/imports.tf, deleted after the apply
 import {
   to = google_project.example_payments
   id = "example-payments"
