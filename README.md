@@ -2,7 +2,7 @@
 
 **AI agents write my infrastructure changes. Their identity can't apply them.**
 
-My `iac-infra` repo manages my GitHub repos this way. It's private, so this is the tour: one real change, a map of the folders, and code you can test.
+My `iac-infra` repo manages my GitHub repos this way. It's private, so this is the tour: one real change, a map of the folders, and who can do what.
 
 ## Follow one real change
 
@@ -45,7 +45,7 @@ These other attempts are public, so you can click through:
 
 ![The folders in iac-infra. .github/workflows turns my comments into plans and applies. github lists the repos and their rules. modules/github-repo builds one repo. gcp/trust says who may sign in to Google Cloud, and I apply it by hand. scripts and tests bring existing repos under code and check it offline. docs holds the guides.](docs/images/folder-map.svg)
 
-**Try the `github` part yourself:** [the GitHub demo](github/README.md) is a small version you can test with no login.
+[How the GitHub part works](github/README.md) explains the presets and exceptions.
 
 ## Who can do what
 
