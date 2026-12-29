@@ -52,7 +52,7 @@ import {
 ```
 
 - **One block covers every existing repo.** A misspelled name fails the plan, instead of creating a new repo.
-- **A script writes the entries.** It reads a repo's live settings and prints the matching code.
+- **A script drafts the entries.** It reads a repo's live settings and prints a starting entry.
 - **The block stays in the code.** It's inactive once a repo is in state, and ready if state is ever rebuilt.
 
 ## Hard to delete
@@ -67,7 +67,7 @@ lifecycle {
 
 Dropping a repo from the map fails the plan. If a destroy ever runs, the repo is archived.
 
-## Tested before it touches GitHub
+## Tested without touching GitHub
 
 The setting is `has_wiki`. This test passes only if the typo fails the plan:
 
@@ -89,7 +89,7 @@ run "rejects_unknown_setting" {
 
 - **No token needed.** The tests run against `mock_provider`.
 - **The deletion guard has its own test.** It drops a repo from the map and expects the plan to fail.
-- **Recovery can be rehearsed.** A script restores an older state on a private copy, so live state stays untouched.
+- **Older state versions can be checked.** A script downloads one to a private folder and confirms that OpenTofu can read it. Live state is only read.
 
 ## A real plan
 

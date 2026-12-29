@@ -26,7 +26,7 @@ iac-infra/
 ├── github/              # each platform has its own folder
 ├── gcp/                 # cloud sign-in and state
 ├── modules/             # reusable building blocks
-├── scripts/             # adopt what exists, rehearse recovery
+├── scripts/             # adopt what exists, check older state
 ├── tests/               # run without credentials
 └── docs/                # design, setup and recovery
 ```
