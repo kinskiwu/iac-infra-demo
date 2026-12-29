@@ -23,6 +23,8 @@ github/                 # which repos, and which rules
 ├── presets.tf          # standard and strict
 ├── main.tf             # one module call for every repo
 ├── imports.tf          # adopts repos that already exist
+├── backend.tf          # where state lives
+├── versions.tf         # the provider and its version
 └── tests/              # run against a mock provider
 modules/github-repo/    # how one repo is built
 ├── variables.tf        # rejects an unknown setting
@@ -31,10 +33,9 @@ modules/github-repo/    # how one repo is built
 ├── rulesets.tf         # branch and tag rules
 ├── actions.tf          # what may run, and the default token
 ├── dependabot.tf       # alerts and security updates
-└── collaborators.tf    # who else has access
+├── collaborators.tf    # who else has access
+└── versions.tf         # the provider it needs
 ```
-
-*Standard files, such as `backend.tf` and `versions.tf`, are left out.*
 
 - **The root holds the choices, and the module holds the mechanics.** A new repo is one entry, and the module stays the same.
 - **The lists are split by kind.** Forks have Actions turned off, and archived repos get no rulesets.
