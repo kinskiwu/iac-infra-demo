@@ -19,11 +19,13 @@ github/                 # which repos, and which rules
 ├── repos-mine.tf       # my own repos, one entry each
 ├── repos-forked.tf     # forks
 ├── repos-archived.tf   # archived repos
+├── repos.tf            # joins the three lists
 ├── presets.tf          # standard and strict
 ├── main.tf             # one module call for every repo
 ├── imports.tf          # adopts repos that already exist
-└── tests/
+└── tests/              # run against a mock provider
 modules/github-repo/    # how one repo is built
+├── variables.tf        # rejects an unknown setting
 ├── defaults.tf         # every setting and its default
 ├── main.tf             # the repo itself
 ├── rulesets.tf         # branch and tag rules
@@ -35,7 +37,7 @@ modules/github-repo/    # how one repo is built
 *Standard files, such as `backend.tf` and `versions.tf`, are left out.*
 
 - **The root holds the choices, and the module holds the mechanics.** A new repo is one entry, and the module stays the same.
-- **The lists are split by kind.** Forks and archived repos follow different rules from my own.
+- **The lists are split by kind.** Forks have Actions turned off, and archived repos get no rulesets.
 
 ## Presets
 
