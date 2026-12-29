@@ -24,7 +24,7 @@ strict = merge(local.standard, {
 })
 ```
 
-An override wins over its preset. It sits in the repo's own entry, so an exception is never hidden.
+An override wins over its preset. It sits in the repo's own entry.
 
 ## A typo fails the plan
 
@@ -53,7 +53,7 @@ import {
 }
 ```
 
-- **One block covers every repo.** A misspelled name fails, instead of creating a new repo.
+- **One block covers every existing repo.** A misspelled name fails the plan, instead of creating a new repo.
 - **The block stays in the code.** It's inactive once a repo is in state, and ready if state is ever rebuilt.
 
 ## Hard to delete
