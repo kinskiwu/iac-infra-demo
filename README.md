@@ -16,7 +16,7 @@ A weekly `plan` checks every target on `main` for drift.
 | Platform | What the code manages |
 |---|---|
 | [GitHub](github/README.md) | Repos, rulesets, Actions and Dependabot |
-| Google Cloud | Workload identity and state. I apply this one by hand |
+| [Google Cloud](gcp/README.md) | Projects and their APIs, plus the trust root: sign-in, access and state |
 
 ## Layout
 
@@ -24,7 +24,9 @@ A weekly `plan` checks every target on `main` for drift.
 iac-infra/
 ├── .github/workflows/   # calls the shared pipeline
 ├── github/              # each platform has its own folder
-├── gcp/                 # cloud sign-in and state
+├── gcp/
+│   ├── projects/        # one file per cloud project
+│   └── trust/           # cloud sign-in, access and state
 ├── modules/             # reusable building blocks
 ├── scripts/             # adopt what exists, check older state
 ├── tests/               # run without credentials
@@ -38,7 +40,7 @@ iac-infra/
 | Planning again at apply | Storing the plan file | A saved plan can hold cleartext secrets, and a stored record can be forged |
 | Applying before merge | Applying on merge | A failed apply is fixed on the same branch |
 | Two identities | One for both commands | A plan runs before approval, so it only gets to read |
-| Applying cloud trust myself | One pipeline for everything | The pipeline can't widen its own access |
+| Applying the trust root myself | One pipeline for everything | The pipeline can't widen its own access |
 | Reusable workflows | Atlantis | There is no server to run or give credentials to |
 | Plain OpenTofu | Terragrunt | The platforms share no inputs |
 
