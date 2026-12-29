@@ -1,27 +1,9 @@
 # Google Cloud
 
-**Each project is one file, and the pipeline stores no Google key.** This page shows how that works, and why each guard is there.
-
-*The project names and IDs are made up.*
-
-## Two roots
-
-```
-gcp/
-├── projects/                  # what exists
-│   └── example_payments.tf    # one file per project
-└── trust/                     # who may sign in
-    └── main.tf                # sign-in, roles and state buckets
-```
-
-*Standard files, such as `backend.tf` and `versions.tf`, are left out.*
-
-They are separate because they carry different risks. The pipeline applies `projects/` from a pull request. If it could apply `trust/` too, one bad change could give it more access. So I apply `trust/` by hand.
-
-## One project, one file
+**Each project is one file. The pipeline signs in without a stored key, and narrow roles limit what it can do.**
 
 ```hcl
-# projects/example_payments.tf
+# gcp/projects/example_payments.tf
 resource "google_project" "example_payments" {
   project_id      = "example-payments"
   name            = "example-payments"
@@ -44,12 +26,28 @@ resource "google_project_service" "example_payments" {
 }
 ```
 
+*The project names and IDs on this page are made up.*
+
 - **The first block records the project.** If someone changes its name or billing link by hand, the weekly plan shows it.
 - **The second turns on its APIs.** `for_each` makes each API its own resource, so a new one is one line and `1 to add`.
 - **Removing a line doesn't turn the API off.** The plan says `1 to destroy`, but the provider only stops managing it.
 - **There is no module.** You can read a whole project without opening a second file.
 
-A project moves to its own root when it needs its own access, or when the state gets too big.
+## Files
+
+```
+gcp/projects/           # which projects, and which APIs
+├── example_payments.tf # one file per project
+├── backend.tf          # where state lives
+└── versions.tf         # the provider and its version
+gcp/trust/              # who may sign in, and what they may do
+├── main.tf             # sign-in, roles and state buckets
+├── outputs.tf          # the names the workflow signs in with
+└── versions.tf         # the provider, and where state lives
+```
+
+- **The pipeline applies `projects/`, and I apply `trust/` by hand.** If the pipeline could apply both, one bad change could give it more access.
+- **Each of the two folders is a root, with its own state.** A project gets its own root when it needs separate access, or when the state gets too big.
 
 ## Signing in without a key
 
@@ -77,7 +75,7 @@ Google checks these rules itself, and doesn't rely on the workflow to do it. [Re
 ## Choosing the roles
 
 ```hcl
-# trust/main.tf
+# gcp/trust/main.tf
 project_roles = {
   "example-payments" = {
     plan  = ["roles/browser", "roles/serviceusage.serviceUsageViewer"]
@@ -93,7 +91,7 @@ A plan runs code I haven't approved yet. A pull request can even bring its own p
 - **`roles/viewer` looks like the safe choice, but isn't.** It can also read the values of API keys.
 - **API keys stay out of the code.** Managing one would put its value in state.
 
-## Adopting an existing project
+## Adopting existing projects
 
 An `import` block tells OpenTofu that something already exists. OpenTofu then records the project in state instead of creating it.
 
@@ -116,19 +114,6 @@ import {
 4. If the plan wants a change, fix the code and plan again.
 5. Apply, then delete the import blocks, because they are written by hand for one project. Git keeps them in case state is ever rebuilt.
 
-**Step 4 happened to me.** This was the first plan for a real project:
-
-```diff
-  # google_project.example_payments will be updated in-place
--       org_id = "000000000000" -> null
-
-Plan: 0 to add, 1 to change, 0 to destroy.
-```
-
-*Shortened from the real comment. The import count is left out.*
-
-The `-` line means the code described a project with no organization. I had left `org_id` out of the file. The live project was right, so I fixed the code. The next plan said `0 to change`, and only then did I apply.
-
 ## Hard to delete
 
 Each guard covers a different mistake:
@@ -140,3 +125,18 @@ Each guard covers a different mistake:
 | A delete still reaches Google | The apply identity has no permission to do it |
 
 `prevent_destroy` sits in the file, so it disappears with the file. The other two don't: the policy is kept in state, and the roles are in `trust/`.
+
+## A real plan
+
+This was the first plan for an existing project. It should have shown only imports, but it found a mistake:
+
+```diff
+  # google_project.example_payments will be updated in-place
+-       org_id = "000000000000" -> null
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+```
+
+*Shortened from the real comment. The import count is left out.*
+
+The `-` line means the code described a project with no organization. I had left `org_id` out of the file. The live project was right, so I fixed the code. The next plan said `0 to change`, and only then did I apply.
