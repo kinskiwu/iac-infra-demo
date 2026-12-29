@@ -22,7 +22,7 @@ That line blocks direct pushes to `main`, requires a passing check, and locks ve
 
 ## How it runs
 
-My private repo adds the pipeline. A comment starts it, and a gate checks the comment before anything runs.
+A comment on the pull request starts a plan or an apply, and a gate checks the comment before anything runs. A scheduled plan also runs every week and shows any drift.
 
 ![I comment on a pull request in iac-infra. Its iac.yml calls plan.yml or apply.yml in iac-shared-workflows. A gate job checks the comment, then a run job reads or changes the GitHub repos.](../docs/images/github-flow.svg)
 
