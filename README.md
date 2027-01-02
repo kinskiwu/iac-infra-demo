@@ -11,6 +11,8 @@ That repo, `iac-infra`, is private. Here is how it works.
 
 A weekly `plan` checks every target on `main` for drift.
 
+The pipeline is public: [iac-shared-workflows](https://github.com/kinskiwu/iac-shared-workflows).
+
 ## Platforms
 
 | Platform | What the code manages |
@@ -43,13 +45,5 @@ iac-infra/
 | Applying the trust root myself | One pipeline for everything | The pipeline can't widen its own access |
 | Reusable workflows | Atlantis | There is no server to run or give credentials to |
 | Plain OpenTofu | Terragrunt | The platforms share no inputs |
-
-## See it say no
-
-- [A bot comments `/plan`](https://github.com/kinskiwu/iac-shared-workflows/pull/45#issuecomment-8110788215), and nothing happens.
-- [I apply before approving](https://github.com/kinskiwu/iac-shared-workflows/pull/15#issuecomment-8053758394), and it refuses me too.
-- [An old command is run again](https://github.com/kinskiwu/iac-shared-workflows/pull/45#issuecomment-8110907138), and it's refused.
-
-The pipeline is public: [iac-shared-workflows](https://github.com/kinskiwu/iac-shared-workflows).
 
 [MIT](LICENSE)
