@@ -17,6 +17,7 @@ A weekly `plan` checks every target on `main` for drift.
 |---|---|
 | [GitHub](github/README.md) | Repos, rulesets, Actions and Dependabot |
 | [Google Cloud](gcp/README.md) | Projects and their APIs, plus the trust root: sign-in, access and state |
+| [MongoDB Atlas](mongodb-atlas/README.md) | Projects, clusters, database users and address lists |
 
 ## Layout
 
@@ -25,6 +26,7 @@ iac-infra/
 ├── .github/workflows/   # calls the shared pipeline
 ├── github/              # each platform has its own folder
 ├── gcp/                 # cloud projects, sign-in and state
+├── mongodb-atlas/       # database projects, users and addresses
 ├── modules/             # reusable building blocks
 ├── scripts/             # adopt what exists, check older state
 ├── tests/               # run without credentials
